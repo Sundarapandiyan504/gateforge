@@ -210,7 +210,7 @@ services:
   # Optional observability profile: docker compose --profile multi-replica --profile observability up -d
   prometheus:
     profiles: ['observability']
-    image: prom/prometheus:v3.2.1
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
