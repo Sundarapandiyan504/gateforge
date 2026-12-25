@@ -1,0 +1,264 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-gateforge}
+      POSTGRES_USER: ${PGUSER:-gateforge_dev}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-change_me_local_only}
+    volumes:
+      - gateforge_pg_data:/var/lib/postgresql/data
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${PGUSER:-gateforge_dev} -d ${PGDATABASE:-gateforge}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'no']
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  user-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.mock-service
+      args:
+        SERVICE_DIR: examples/user-service
+    restart: unless-stopped
+    environment:
+      USER_SERVICE_PORT: '4001'
+      USER_SERVICE_INSTANCE_ID: user-service-1
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4001/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  order-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.mock-service
+      args:
+        SERVICE_DIR: examples/order-service
+    restart: unless-stopped
+    environment:
+      ORDER_SERVICE_PORT: '4002'
+      ORDER_SERVICE_INSTANCE_ID: order-service-1
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4002/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  payment-mock-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.mock-service
+      args:
+        SERVICE_DIR: examples/payment-mock-service
+    restart: unless-stopped
+    environment:
+      PAYMENT_MOCK_SERVICE_PORT: '4003'
+      PAYMENT_MOCK_SERVICE_INSTANCE_ID: payment-mock-1
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4003/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  control-api:
+    build:
+      context: .
+      dockerfile: apps/control-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CONTROL_API_HOST: 0.0.0.0
+      CONTROL_API_PORT: '8090'
+      CONTROL_API_INSTANCE_ID: control-api-1
+      PGHOST: postgres
+      PGPORT: '5432'
+      PGDATABASE: ${PGDATABASE:-gateforge}
+      PGUSER: ${PGUSER:-gateforge_dev}
+      PGPASSWORD: ${PGPASSWORD:-change_me_local_only}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+    ports:
+      - '127.0.0.1:8090:8090'
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8090/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  gateway-1:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: '8080'
+      GATEWAY_INSTANCE_ID: gateway-1
+      GATEWAY_CONFIG_PATH: /app/apps/gateway/config/local-routes.json
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+    ports:
+      - '127.0.0.1:8080:8080'
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Multi-replica profile: docker compose --profile multi-replica up -d
+  gateway-2:
+    profiles: ['multi-replica']
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: '8080'
+      GATEWAY_INSTANCE_ID: gateway-2
+      GATEWAY_CONFIG_PATH: /app/apps/gateway/config/local-routes.json
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+    ports:
+      - '127.0.0.1:8081:8080'
+    networks:
+      - gateforge_internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Optional observability profile: docker compose --profile multi-replica --profile observability up -d
+  prometheus:
+    profiles: ['observability']
+    image: prom/prometheus:v3.2.1
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+    volumes:
+      - ./infrastructure/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/observability/prometheus/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - gateforge_prometheus_data:/prometheus
+    ports:
+      - '127.0.0.1:9090:9090'
+    networks:
+      - gateforge_internal
+
+  grafana:
+    profiles: ['observability']
+    image: grafana/grafana:11.5.2
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change_me_local_only}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - gateforge_grafana_data:/var/lib/grafana
+    ports:
+      - '127.0.0.1:3000:3000'
+    networks:
+      - gateforge_internal
+
+  jaeger:
+    profiles: ['observability']
+    image: jaegertracing/all-in-one:1.66.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:16686:16686'
+    networks:
+      - gateforge_internal
+
+networks:
+  gateforge_internal:
+    driver: bridge
+
+volumes:
+  gateforge_pg_data:
+  gateforge_prometheus_data:
+  gateforge_grafana_data:

@@ -1,0 +1,47 @@
+groups:
+  - name: gateforge_development_alerts
+    rules:
+      - alert: GateForgeInstanceDown
+        expr: up{job=~"gateforge-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'GateForge instance {{ $labels.instance }} is down'
+
+      - alert: GateForgeHighErrorRate
+        expr: |
+          (
+            sum(rate(gateforge_http_requests_total{status_class="5xx"}[5m]))
+            /
+            clamp_min(sum(rate(gateforge_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'GateForge 5xx error ratio exceeded 5% over 5m'
+
+      - alert: GateForgeRateLimitFailOpenActive
+        expr: increase(gateforge_rate_limit_degraded_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Rate limiter executed in FAIL_OPEN degraded mode'
+
+      - alert: GateForgeOutboxBacklogHigh
+        expr: gateforge_outbox_pending > 50
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Pending transactional outbox events exceeded 50'
+
+      - alert: GateForgeHighEventLoopLag
+        expr: gateforge_nodejs_nodejs_eventloop_lag_p99_seconds > 0.25
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Node.js p99 event loop lag exceeded 250ms'

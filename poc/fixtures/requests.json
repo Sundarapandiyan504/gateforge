@@ -1,0 +1,115 @@
+[
+  {
+    "name": "viewer-cannot-access-order",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/orders/42",
+      "identity": { "tenantId": "tenant-demo", "role": "viewer" },
+      "simulated": { "remainingTokens": 5, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "DENY",
+      "statusCode": 403,
+      "upstreamPool": "orders-pool"
+    }
+  },
+  {
+    "name": "anonymous-cannot-access-order",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/orders/42",
+      "identity": null,
+      "simulated": { "remainingTokens": 5, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "DENY",
+      "statusCode": 401,
+      "upstreamPool": "orders-pool"
+    }
+  },
+  {
+    "name": "support-can-read-order-from-orders-pool",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/orders/42",
+      "identity": { "tenantId": "tenant-demo", "role": "support" },
+      "simulated": { "remainingTokens": 5, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "ALLOW",
+      "statusCode": 200,
+      "upstreamPool": "orders-pool"
+    }
+  },
+  {
+    "name": "admin-audit-routes-to-audit-pool",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/orders/admin/audit",
+      "identity": { "tenantId": "tenant-demo", "role": "admin" },
+      "simulated": { "remainingTokens": 5, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "ALLOW",
+      "statusCode": 200,
+      "upstreamPool": "admin-audit-pool"
+    }
+  },
+  {
+    "name": "orders-route-fails-closed-on-redis-outage",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/orders/42",
+      "identity": { "tenantId": "tenant-demo", "role": "support" },
+      "simulated": { "remainingTokens": 0, "redisAvailable": false }
+    },
+    "expected": {
+      "decision": "DENY",
+      "statusCode": 503,
+      "upstreamPool": "orders-pool"
+    }
+  },
+  {
+    "name": "public-catalog-is-accessible",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "path": "/catalog/books",
+      "identity": null,
+      "simulated": { "remainingTokens": 10, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "ALLOW",
+      "statusCode": 200,
+      "upstreamPool": "public-catalog-pool"
+    }
+  },
+  {
+    "name": "orders-post-never-retries",
+    "mandatory": true,
+    "request": {
+      "host": "api.gateforge.local",
+      "method": "POST",
+      "path": "/orders",
+      "identity": { "tenantId": "tenant-demo", "role": "customer" },
+      "simulated": { "remainingTokens": 5, "redisAvailable": true }
+    },
+    "expected": {
+      "decision": "ALLOW",
+      "statusCode": 200,
+      "upstreamPool": "orders-pool",
+      "maxRetryAttempts": 0
+    }
+  }
+]

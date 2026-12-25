@@ -1,0 +1,19 @@
+FROM node:24-alpine
+ARG SERVICE_DIR
+RUN test -n "$SERVICE_DIR"
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY ${SERVICE_DIR}/package.json ./${SERVICE_DIR}/
+
+RUN pnpm install --frozen-lockfile --prod --filter "{./${SERVICE_DIR}}..."
+
+COPY packages/contracts/src ./packages/contracts/src
+COPY ${SERVICE_DIR}/src ./${SERVICE_DIR}/src
+
+ENV SERVICE_DIR=${SERVICE_DIR}
+ENV NODE_ENV=production
+USER node
+CMD ["sh", "-c", "node ${SERVICE_DIR}/src/index.js"]

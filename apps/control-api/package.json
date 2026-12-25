@@ -1,0 +1,22 @@
+{
+  "name": "@gateforge/control-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@gateforge/authentication": "workspace:*",
+    "@gateforge/contracts": "workspace:*",
+    "@gateforge/database": "workspace:*",
+    "@gateforge/observability": "workspace:*",
+    "@gateforge/policy-core": "workspace:*",
+    "@gateforge/redis": "workspace:*",
+    "@gateforge/routing": "workspace:*",
+    "fastify": "^5.6.2",
+    "kysely": "^0.28.21",
+    "zod": "^4.1.12"
+  }
+}

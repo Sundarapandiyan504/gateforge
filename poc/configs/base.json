@@ -1,0 +1,76 @@
+{
+  "version": "1.0.0",
+  "upstreams": {
+    "orders-pool": {
+      "targets": [{ "url": "http://orders-svc.internal:4001", "weight": 1 }]
+    },
+    "admin-audit-pool": {
+      "targets": [{ "url": "http://audit-svc.internal:4002", "weight": 1 }]
+    },
+    "public-catalog-pool": {
+      "targets": [{ "url": "http://catalog-svc.internal:4003", "weight": 1 }]
+    }
+  },
+  "rateLimits": {
+    "orders-standard": {
+      "burst": 5,
+      "refillPerSecond": 2,
+      "outagePolicy": "fail_closed"
+    },
+    "catalog-public": {
+      "burst": 30,
+      "refillPerSecond": 10,
+      "outagePolicy": "fail_open"
+    }
+  },
+  "routes": [
+    {
+      "id": "orders-admin-audit",
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "pathPattern": "/orders/admin/audit",
+      "matchType": "exact",
+      "priority": 300,
+      "upstreamPool": "admin-audit-pool",
+      "auth": { "mode": "required", "roles": ["admin"] },
+      "rateLimitPolicy": "orders-standard",
+      "retry": { "maxAttempts": 1, "safeMethodsOnly": true }
+    },
+    {
+      "id": "orders-get-by-id",
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "pathPattern": "/orders/:id",
+      "matchType": "param",
+      "priority": 200,
+      "upstreamPool": "orders-pool",
+      "auth": { "mode": "required", "roles": ["admin", "support"] },
+      "rateLimitPolicy": "orders-standard",
+      "retry": { "maxAttempts": 2, "safeMethodsOnly": true }
+    },
+    {
+      "id": "orders-create",
+      "host": "api.gateforge.local",
+      "method": "POST",
+      "pathPattern": "/orders",
+      "matchType": "exact",
+      "priority": 200,
+      "upstreamPool": "orders-pool",
+      "auth": { "mode": "required", "roles": ["admin", "customer"] },
+      "rateLimitPolicy": "orders-standard",
+      "retry": { "maxAttempts": 0, "safeMethodsOnly": true }
+    },
+    {
+      "id": "catalog-list",
+      "host": "api.gateforge.local",
+      "method": "GET",
+      "pathPattern": "/catalog/*",
+      "matchType": "prefix",
+      "priority": 100,
+      "upstreamPool": "public-catalog-pool",
+      "auth": { "mode": "public", "roles": [] },
+      "rateLimitPolicy": "catalog-public",
+      "retry": { "maxAttempts": 2, "safeMethodsOnly": true }
+    }
+  ]
+}

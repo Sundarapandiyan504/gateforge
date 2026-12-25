@@ -1,0 +1,10 @@
+{
+  "name": "@gateforge/phase0-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "node src/run-preview.js",
+    "baseline": "node src/baseline-harness.js"
+  }
+}

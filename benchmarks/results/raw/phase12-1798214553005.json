@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-25T16:02:33.005Z",
+  "environment": {
+    "nodeVersion": "v24.17.0",
+    "platform": "darwin",
+    "arch": "x64"
+  },
+  "httpScalability": {
+    "singleRuns": [
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 1109.6,
+        "rps": 451,
+        "p50Ms": 31.06,
+        "p95Ms": 77.28,
+        "p99Ms": 99.15
+      },
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 753.9,
+        "rps": 663,
+        "p50Ms": 23.48,
+        "p95Ms": 41.1,
+        "p99Ms": 47.33
+      },
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 664.9,
+        "rps": 752,
+        "p50Ms": 20.95,
+        "p95Ms": 33.64,
+        "p99Ms": 37.25
+      }
+    ],
+    "dualRuns": [
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 910.9,
+        "rps": 549,
+        "p50Ms": 23.5,
+        "p95Ms": 50.18,
+        "p99Ms": 81.95
+      },
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 731.7,
+        "rps": 683,
+        "p50Ms": 21.03,
+        "p95Ms": 39.1,
+        "p99Ms": 48.17
+      },
+      {
+        "total": 500,
+        "errors": 0,
+        "wallMs": 605,
+        "rps": 826,
+        "p50Ms": 19.01,
+        "p95Ms": 30.45,
+        "p99Ms": 36.25
+      }
+    ],
+    "singleAvgRps": 622,
+    "dualAvgRps": 686,
+    "scalingFactor": 1.1
+  },
+  "containerStats": "gateforge-gateway-1-1\tCPU=0.95%\tMEM=50.43MiB / 3.822GiB\ngateforge-gateway-2-1\tCPU=1.08%\tMEM=44.39MiB / 3.822GiB\ngateforge-control-api-1\tCPU=1.43%\tMEM=40.75MiB / 3.822GiB",
+  "policySafetyDataset": {
+    "tp": 8,
+    "fp": 0,
+    "fn": 0,
+    "tn": 2,
+    "precision": 1,
+    "recall": 1,
+    "totalMs": 29.4,
+    "upstreamRequests": 0,
+    "redisMutations": 0,
+    "details": [
+      {
+        "name": "auth-bypass",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 3
+      },
+      {
+        "name": "role-removed",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 2
+      },
+      {
+        "name": "scope-removed",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 2
+      },
+      {
+        "name": "cross-tenant",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 2
+      },
+      {
+        "name": "quota-weakened",
+        "expectFlagged": true,
+        "verdict": "REQUIRES_REVIEW",
+        "findings": 1
+      },
+      {
+        "name": "fail-mode-weakened",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 1
+      },
+      {
+        "name": "unsafe-retry",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 3
+      },
+      {
+        "name": "route-shadowed",
+        "expectFlagged": true,
+        "verdict": "BLOCKED",
+        "findings": 3
+      },
+      {
+        "name": "safe-new-route",
+        "expectFlagged": false,
+        "verdict": "ELIGIBLE",
+        "findings": 0
+      },
+      {
+        "name": "safe-approved-quota",
+        "expectFlagged": false,
+        "verdict": "ELIGIBLE",
+        "findings": 1
+      }
+    ]
+  },
+  "competitorStatus": {
+    "kong": "NOT_EXECUTED (deferred — requires separate container image benchmark)",
+    "apisix": "NOT_EXECUTED (deferred — requires separate container image benchmark)",
+    "envoy": "NOT_EXECUTED (deferred — requires separate container image benchmark)"
+  }
+}

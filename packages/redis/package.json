@@ -1,0 +1,13 @@
+{
+  "name": "@gateforge/redis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "@gateforge/contracts": "workspace:*",
+    "ioredis": "^5.8.2"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@gateforge/proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "@gateforge/contracts": "workspace:*",
+    "@gateforge/routing": "workspace:*",
+    "undici": "^7.16.0"
+  }
+}

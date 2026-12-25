@@ -1,0 +1,17 @@
+{
+  "name": "@gateforge/policy-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "@gateforge/authentication": "workspace:*",
+    "@gateforge/contracts": "workspace:*",
+    "@gateforge/rate-limiter": "workspace:*",
+    "@gateforge/resilience": "workspace:*",
+    "@gateforge/routing": "workspace:*",
+    "zod": "^4.1.12"
+  }
+}

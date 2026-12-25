@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2024",
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": false,
+    "maxNodeModuleJsDepth": 0,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": [
+    "apps/*/src/**/*.js",
+    "apps/*/tests/**/*.js",
+    "packages/*/src/**/*.js",
+    "packages/*/tests/**/*.js",
+    "examples/*/src/**/*.js",
+    "examples/*/tests/**/*.js",
+    "migrations/**/*.js",
+    "tests/**/*.js",
+    "vitest.config.js",
+    "eslint.config.js"
+  ],
+  "exclude": ["node_modules", "**/node_modules", "coverage", "poc"]
+}

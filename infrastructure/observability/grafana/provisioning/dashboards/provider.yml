@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: GateForge Dashboards
+    orgId: 1
+    folder: GateForge
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

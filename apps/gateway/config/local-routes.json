@@ -1,0 +1,100 @@
+{
+  "version": "2.0.0-local",
+  "defaults": {
+    "requestTimeoutMs": 5000,
+    "connectTimeoutMs": 2000,
+    "maxBodyBytes": 1048576,
+    "allowedUpstreamOrigins": [
+      "http://user-service:4001",
+      "http://order-service:4002",
+      "http://payment-mock-service:4003"
+    ],
+    "trustProxyHeaders": false
+  },
+  "upstreams": [
+    {
+      "id": "users-pool",
+      "baseUrl": "http://user-service:4001",
+      "enabled": true,
+      "timeoutMs": 5000,
+      "connectTimeoutMs": 2000,
+      "maxConnections": 32,
+      "keepAliveTimeoutMs": 30000
+    },
+    {
+      "id": "orders-pool",
+      "baseUrl": "http://order-service:4002",
+      "enabled": true,
+      "timeoutMs": 5000,
+      "connectTimeoutMs": 2000,
+      "maxConnections": 32,
+      "keepAliveTimeoutMs": 30000
+    },
+    {
+      "id": "payments-mock-pool",
+      "baseUrl": "http://payment-mock-service:4003",
+      "enabled": true,
+      "timeoutMs": 5000,
+      "connectTimeoutMs": 2000,
+      "maxConnections": 16,
+      "keepAliveTimeoutMs": 30000
+    }
+  ],
+  "routes": [
+    {
+      "id": "users-list",
+      "name": "List synthetic users",
+      "enabled": true,
+      "methods": ["GET"],
+      "host": "*",
+      "matchType": "exact",
+      "pathPattern": "/users",
+      "priority": 100,
+      "upstreamId": "users-pool"
+    },
+    {
+      "id": "users-by-id",
+      "name": "Get synthetic user by ID",
+      "enabled": true,
+      "methods": ["GET"],
+      "host": "*",
+      "matchType": "param",
+      "pathPattern": "/users/:id",
+      "priority": 100,
+      "upstreamId": "users-pool"
+    },
+    {
+      "id": "orders-collection",
+      "name": "Orders collection",
+      "enabled": true,
+      "methods": ["GET", "POST"],
+      "host": "*",
+      "matchType": "exact",
+      "pathPattern": "/orders",
+      "priority": 100,
+      "upstreamId": "orders-pool"
+    },
+    {
+      "id": "orders-by-id",
+      "name": "Orders item operations",
+      "enabled": true,
+      "methods": ["GET", "PUT", "PATCH", "DELETE", "HEAD"],
+      "host": "*",
+      "matchType": "param",
+      "pathPattern": "/orders/:id",
+      "priority": 100,
+      "upstreamId": "orders-pool"
+    },
+    {
+      "id": "payments-simulate",
+      "name": "Synthetic payment mock",
+      "enabled": true,
+      "methods": ["POST"],
+      "host": "*",
+      "matchType": "exact",
+      "pathPattern": "/payments/simulate",
+      "priority": 100,
+      "upstreamId": "payments-mock-pool"
+    }
+  ]
+}

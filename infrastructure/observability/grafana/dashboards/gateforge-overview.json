@@ -1,0 +1,91 @@
+{
+  "uid": "gateforge-overview",
+  "title": "GateForge — Gateway & Control Plane Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Request Rate by Status Class",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (status_class) (rate(gateforge_http_requests_total[1m]))",
+          "legendFormat": "{{status_class}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Gateway Request Latency p50 / p95 / p99 (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(gateforge_http_request_duration_seconds_bucket{service=\"gateway\"}[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gateforge_http_request_duration_seconds_bucket{service=\"gateway\"}[5m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gateforge_http_request_duration_seconds_bucket{service=\"gateway\"}[5m])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Requests In Flight",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 8 },
+      "targets": [{ "expr": "sum(gateforge_http_requests_in_flight)" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Pending Outbox Events",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 8 },
+      "targets": [{ "expr": "sum(gateforge_outbox_pending)" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Rate-Limit Decisions / s",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (decision) (rate(gateforge_rate_limit_decisions_total[1m]))",
+          "legendFormat": "{{decision}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Resident Memory (Bytes)",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 14 },
+      "targets": [
+        {
+          "expr": "gateforge_nodejs_process_resident_memory_bytes",
+          "legendFormat": "{{service}} ({{instance}})"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Policy Impact Preview Runs by Verdict",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 14 },
+      "targets": [
+        {
+          "expr": "sum by (verdict) (gateforge_preview_runs_total)",
+          "legendFormat": "{{verdict}}"
+        }
+      ]
+    }
+  ]
+}
