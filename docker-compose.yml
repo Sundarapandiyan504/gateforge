@@ -245,7 +245,7 @@ services:
 
   jaeger:
     profiles: ['observability']
-    image: jaegertracing/all-in-one:1.66.0
+    image: jaegertracing/all-in-one:1.76.0
     restart: unless-stopped
     environment:
       COLLECTOR_OTLP_ENABLED: 'true'
