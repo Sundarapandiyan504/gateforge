@@ -21,6 +21,7 @@ import { registerControlPlaneRoutes } from './routes.js';
  *   previewStore?: ReturnType<typeof import('./modules/preview-store.js').createInMemoryPreviewStore> | ReturnType<typeof import('./modules/preview-store.js').createPostgresPreviewStore>,
  *   activationStore?: ReturnType<typeof import('./modules/activation-store.js').createPostgresActivationStore>,
  *   internalServiceToken?: string,
+ *   replicaPublicKeys?: Readonly<Record<string, CryptoKey | import('jose').KeyObject>>,
  *   apiKeyService: ReturnType<typeof import('@gateforge/authentication').createApiKeyService>,
  *   authenticateAdmin: (request: import('fastify').FastifyRequest) => Promise<import('./admin-auth.js').AdminIdentity | null>,
  * }} [controlPlane]
@@ -159,6 +160,7 @@ export function createControlApiApp({ config, logger, database, redis, controlPl
         activationStore: controlPlane.activationStore,
         authenticateAdmin: controlPlane.authenticateAdmin,
         internalServiceToken: controlPlane.internalServiceToken ?? '',
+        replicaPublicKeys: controlPlane.replicaPublicKeys,
       });
     }
   }

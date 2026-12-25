@@ -10,3 +10,5 @@ docs
 poc
 benchmarks
 tests
+.local
+*.private.pem

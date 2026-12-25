@@ -9,7 +9,14 @@ export {
   routeAuthPolicySchema,
 } from './schemas/auth-schemas.js';
 export { createJwtVerifier, extractBearerToken } from './jwt/jwt-verifier.js';
-export { signInternalServiceJwt, verifyInternalServiceJwt } from './jwt/service-jwt.js';
+export {
+  importEd25519PrivateKey,
+  importEd25519PublicKey,
+  signInternalServiceJwt,
+  signReplicaEd25519Jwt,
+  verifyInternalServiceJwt,
+  verifyReplicaEd25519Jwt,
+} from './jwt/service-jwt.js';
 export { createApiKeyService, createInMemoryApiKeyStore } from './api-key/api-key-service.js';
 export { authorizeRequest } from './authorization/authorizer.js';
 export {

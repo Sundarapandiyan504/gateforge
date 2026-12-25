@@ -123,6 +123,9 @@ services:
       PGPASSWORD: ${PGPASSWORD:-change_me_local_only}
       REDIS_HOST: redis
       REDIS_PORT: '6379'
+      INTERNAL_REPLICA_PUBLIC_KEYS_FILE: /run/secrets/replica_public_keys.json
+    volumes:
+      - ./.local/keys/replica-public-keys.json:/run/secrets/replica_public_keys.json:ro
     ports:
       - '127.0.0.1:8090:8090'
     networks:
@@ -154,8 +157,14 @@ services:
       GATEWAY_PORT: '8080'
       GATEWAY_INSTANCE_ID: gateway-1
       GATEWAY_CONFIG_PATH: /app/apps/gateway/config/local-routes.json
+      CONTROL_API_URL: http://control-api:8090
+      GATEWAY_REPLICA_PRIVATE_KEY_FILE: /run/secrets/replica_private_key.pem
+      GATEWAY_TENANT_ID: default
+      GATEWAY_DEPLOYMENT_GROUP: local
       REDIS_HOST: redis
       REDIS_PORT: '6379'
+    volumes:
+      - ./.local/keys/gateway-1.private.pem:/run/secrets/replica_private_key.pem:ro
     ports:
       - '127.0.0.1:8080:8080'
     networks:
@@ -189,8 +198,14 @@ services:
       GATEWAY_PORT: '8080'
       GATEWAY_INSTANCE_ID: gateway-2
       GATEWAY_CONFIG_PATH: /app/apps/gateway/config/local-routes.json
+      CONTROL_API_URL: http://control-api:8090
+      GATEWAY_REPLICA_PRIVATE_KEY_FILE: /run/secrets/replica_private_key.pem
+      GATEWAY_TENANT_ID: default
+      GATEWAY_DEPLOYMENT_GROUP: local
       REDIS_HOST: redis
       REDIS_PORT: '6379'
+    volumes:
+      - ./.local/keys/gateway-2.private.pem:/run/secrets/replica_private_key.pem:ro
     ports:
       - '127.0.0.1:8081:8080'
     networks:

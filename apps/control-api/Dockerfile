@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:24-alpine AS builder
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
@@ -27,6 +27,14 @@ COPY packages/resilience/src ./packages/resilience/src
 COPY packages/routing/src ./packages/routing/src
 COPY migrations ./migrations
 COPY apps/control-api/src ./apps/control-api/src
+
+FROM node:24-alpine AS runtime
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.cache
+
+WORKDIR /app
+COPY --from=builder --chown=node:node /app /app
 
 USER node
 ENV NODE_ENV=production

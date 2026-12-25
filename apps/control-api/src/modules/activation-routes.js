@@ -1,4 +1,8 @@
-import { extractBearerToken, verifyInternalServiceJwt } from '@gateforge/authentication';
+import {
+  extractBearerToken,
+  verifyInternalServiceJwt,
+  verifyReplicaEd25519Jwt,
+} from '@gateforge/authentication';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { NotFoundError, UnauthorizedError, ValidationError } from '@gateforge/contracts';
@@ -84,18 +88,31 @@ function parseBody(schema, raw) {
 
 /**
  * Enforce scoped internal service authentication (GF-SEC-005).
- * Prefers short-lived HS256 service JWTs bound to replicaId (`sub`).
- * Unrestricted shared `x-gateforge-internal-token` is disallowed in production.
+ * Uses per-replica Ed25519 (`EdDSA`) public-key verification when configured.
+ * Disables shared HS256 JWTs and shared `x-gateforge-internal-token` in production.
  * @param {import('fastify').FastifyRequest} request
  * @param {string} expectedSecret
+ * @param {Readonly<Record<string, CryptoKey | import('jose').KeyObject>> | undefined} replicaPublicKeys
  * @param {string} [expectedReplicaId]
  */
-async function assertInternalAuth(request, expectedSecret, expectedReplicaId) {
-  if (!expectedSecret || expectedSecret.length < 16) {
-    throw new UnauthorizedError('Internal service authentication is not configured.');
-  }
+async function assertInternalAuth(request, expectedSecret, replicaPublicKeys, expectedReplicaId) {
+  const hasEd25519Keys = Boolean(replicaPublicKeys && Object.keys(replicaPublicKeys).length > 0);
   const bearer = extractBearerToken(request.headers.authorization);
+
   if (bearer) {
+    if (hasEd25519Keys && replicaPublicKeys) {
+      await verifyReplicaEd25519Jwt({
+        token: bearer,
+        publicKeysByReplicaId: replicaPublicKeys,
+        expectedReplicaId,
+      });
+      return;
+    }
+    if (process.env.NODE_ENV === 'production') {
+      throw new UnauthorizedError(
+        'Per-replica Ed25519 service JWT authentication required in production (shared HS256 disabled).',
+      );
+    }
     await verifyInternalServiceJwt({
       secret: expectedSecret,
       token: bearer,
@@ -103,10 +120,14 @@ async function assertInternalAuth(request, expectedSecret, expectedReplicaId) {
     });
     return;
   }
+
   if (process.env.NODE_ENV === 'production') {
     throw new UnauthorizedError(
-      'Scoped internal service JWT required in production (shared token disabled).',
+      'Per-replica Ed25519 service JWT required in production (shared token disabled).',
     );
+  }
+  if (!expectedSecret || expectedSecret.length < 16) {
+    throw new UnauthorizedError('Internal service authentication is not configured.');
   }
   const provided = String(request.headers['x-gateforge-internal-token'] ?? '');
   const a = Buffer.from(provided);
@@ -124,6 +145,7 @@ async function assertInternalAuth(request, expectedSecret, expectedReplicaId) {
  * @param {ReturnType<typeof import('./activation-store.js').createPostgresActivationStore>} options.activationStore
  * @param {(request: import('fastify').FastifyRequest) => Promise<import('../admin-auth.js').AdminIdentity | null>} options.authenticateAdmin
  * @param {string} options.internalServiceToken
+ * @param {Readonly<Record<string, CryptoKey | import('jose').KeyObject>>} [options.replicaPublicKeys]
  */
 export function registerActivationRoutes({
   app,
@@ -131,6 +153,7 @@ export function registerActivationRoutes({
   activationStore,
   authenticateAdmin,
   internalServiceToken,
+  replicaPublicKeys,
 }) {
   // --- Public Admin Activation APIs ---
   app.post('/v1/activations', async (request, reply) => {
@@ -260,7 +283,7 @@ export function registerActivationRoutes({
 
   // --- Internal Authenticated Gateway APIs ---
   app.get('/internal/v1/config/desired', async (request) => {
-    await assertInternalAuth(request, internalServiceToken);
+    await assertInternalAuth(request, internalServiceToken, replicaPublicKeys);
     const query = /** @type {{ tenantId?: string }} */ (request.query ?? {});
     if (!query.tenantId) {
       throw new ValidationError('Query parameter "tenantId" is required.');
@@ -273,7 +296,7 @@ export function registerActivationRoutes({
   });
 
   app.get('/internal/v1/config/versions/:id', async (request) => {
-    await assertInternalAuth(request, internalServiceToken);
+    await assertInternalAuth(request, internalServiceToken, replicaPublicKeys);
     const { id } = /** @type {{ id: string }} */ (request.params);
     const version = await store.getVersion(id);
     if (!version) {
@@ -284,20 +307,20 @@ export function registerActivationRoutes({
 
   app.post('/internal/v1/replicas/register', async (request, reply) => {
     const body = parseBody(registerReplicaSchema, request.body);
-    await assertInternalAuth(request, internalServiceToken, body.replicaId);
+    await assertInternalAuth(request, internalServiceToken, replicaPublicKeys, body.replicaId);
     const replica = await activationStore.registerReplica(body);
     return reply.code(201).send(replica);
   });
 
   app.post('/internal/v1/replicas/heartbeat', async (request) => {
     const body = parseBody(heartbeatSchema, request.body);
-    await assertInternalAuth(request, internalServiceToken, body.replicaId);
+    await assertInternalAuth(request, internalServiceToken, replicaPublicKeys, body.replicaId);
     return activationStore.heartbeatReplica(body);
   });
 
   app.post('/internal/v1/replicas/acknowledge', async (request) => {
     const body = parseBody(ackSchema, request.body);
-    await assertInternalAuth(request, internalServiceToken, body.replicaId);
+    await assertInternalAuth(request, internalServiceToken, replicaPublicKeys, body.replicaId);
     return activationStore.acknowledgeActivation(body);
   });
 }

@@ -65,8 +65,8 @@ Local UIs (loopback-bound):
 pnpm typecheck          # Strict checkJs (root + PoC)
 pnpm lint               # ESLint flat config
 pnpm format:check       # Prettier
-pnpm test:coverage      # Unit + security tests (26 files, 97 tests)
-pnpm test:security      # Security regression suite (5 tests)
+pnpm test:coverage      # Unit + security tests (26 files, 101 tests)
+pnpm test:security      # Security regression suite (8 tests)
 pnpm test:proxy         # Real HTTP proxy socket tests (5 files, 15 tests)
 pnpm test:integration   # Testcontainers PG 17 + Redis 7 (6 files, 9 tests)
 pnpm test:e2e           # Live Compose stack + 500-req smoke load (2 tests)
@@ -77,8 +77,9 @@ pnpm audit              # Dependency vulnerability scan
 
 ## Measured Results (`v0.1.0-alpha`)
 
-- **Automated tests**: **128/128 unique tests passing** (`40` files, `0` failed, `0` skipped)
-- **Dependency audit**: `0` critical, `0` high (`4` moderate dev-only transitive advisories in `testcontainers`)
+- **Automated tests**: **132/132 unique tests passing** (`40` files, `0` failed, `0` skipped)
+- **Dependency audit**: `0` critical, `0` high (`pnpm audit --prod --audit-level=high`: clean)
+- **Container Trivy scans** (without `--ignore-unfixed`): **`0` `HIGH`/`CRITICAL`** on both `gateforge-gateway-1:latest` and `gateforge-control-api:latest` (`alpine 3.25.1`)
 - **Internal scalability** (Intel Mac `x86_64`, 4-CPU / 4-GB Colima VM, 3 × 500 req, concurrency `25`, [raw artifact](benchmarks/results/raw/phase12-1798214553005.json)): single replica avg **`622 RPS`**, two replicas avg **`686 RPS`** (scaling factor **`1.10`** — client/loopback-bound on a single VM).
 - **Policy Impact Preview safety dataset** (10 labeled cases: 8 regressions, 2 safe changes): `TP=8`, `FP=0`, `FN=0`, `TN=2`, **Precision `1.000`**, **Recall `1.000`**, `29.4ms`, **`0` upstream requests, `0` Redis mutations**.
 - **Competitor runtime comparisons (Kong, APISIX, Envoy)**: **`NOT_EXECUTED`** — no comparative performance superiority claims are made.

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { generateKeyPair } from 'jose';
+import { verifyReplicaEd25519Jwt } from '@gateforge/authentication';
 import { computeCanonicalDigest } from '@gateforge/contracts';
 import { SnapshotManager } from '@gateforge/routing';
 import {
@@ -121,5 +123,29 @@ describe('Phase 8 Gateway ConfigurationSynchronizer', () => {
     expect(onInvalidated).toHaveBeenCalledTimes(1);
     expect(sync.isKeyInvalidated('key_123', 4500)).toBe(true);
     expect(sync.isKeyInvalidated('key_123', 6000)).toBe(false);
+  });
+
+  it('signs short-lived Ed25519 Authorization headers for its own replica identity', async () => {
+    const gw1 = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
+    const sync = createConfigurationSynchronizer({
+      replicaId: 'gateway-1',
+      tenantId: 'tenant-a',
+      deploymentGroup: 'local',
+      replicaPrivateKey: gw1.privateKey,
+      snapshotManager: new SnapshotManager(),
+      fetchDesired: async () => null,
+      fetchVersion: async () => null,
+      sendAck: async () => ({}),
+    });
+
+    const headers = await sync.getAuthHeaders();
+    expect(headers.authorization?.startsWith('Bearer ')).toBe(true);
+    const token = headers.authorization.slice('Bearer '.length);
+    const verified = await verifyReplicaEd25519Jwt({
+      token,
+      publicKeysByReplicaId: { 'gateway-1': gw1.publicKey },
+      expectedReplicaId: 'gateway-1',
+    });
+    expect(verified).toEqual({ replicaId: 'gateway-1', deploymentGroup: 'local' });
   });
 });

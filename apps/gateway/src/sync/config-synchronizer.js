@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { signReplicaEd25519Jwt } from '@gateforge/authentication';
 import { computeCanonicalDigest } from '@gateforge/contracts';
 
 export const CONFIG_ACTIVATION_CHANNEL = 'gateforge:config:activation';
@@ -16,6 +17,9 @@ export const CREDENTIAL_INVALIDATION_CHANNEL = 'gateforge:credentials:invalidate
  * @param {(versionId: string) => Promise<{ id: string, digest: string, payload: unknown } | null>} options.fetchVersion
  * @param {(ack: { activationId: string, replicaId: string, instanceSessionId: string, epoch: number, digest: string, status: 'APPLIED' | 'FAILED' | 'STALE', errorCode?: string | null }) => Promise<unknown>} options.sendAck
  * @param {(apiKeyId: string, revision: number) => void} [options.onCredentialInvalidated]
+ * @param {CryptoKey | import('jose').KeyObject} [options.replicaPrivateKey]
+ * @param {string} [options.deploymentGroup]
+ * @param {number} [options.tokenTtlSeconds]
  * @param {number} [options.maxStalenessMs]
  * @param {import('@gateforge/observability').Logger} [options.logger]
  */
@@ -27,10 +31,30 @@ export function createConfigurationSynchronizer({
   fetchVersion,
   sendAck,
   onCredentialInvalidated,
+  replicaPrivateKey,
+  deploymentGroup = 'default',
+  tokenTtlSeconds = 60,
   maxStalenessMs = 60_000,
   logger,
 }) {
   const instanceSessionId = `${replicaId}-${randomUUID().slice(0, 8)}`;
+
+  /**
+   * Build signed Authorization header using this replica's Ed25519 private key.
+   * @returns {Promise<Record<string, string>>}
+   */
+  async function getAuthHeaders() {
+    if (!replicaPrivateKey) {
+      return {};
+    }
+    const token = await signReplicaEd25519Jwt({
+      privateKey: replicaPrivateKey,
+      replicaId,
+      deploymentGroup,
+      ttlSeconds: tokenTtlSeconds,
+    });
+    return { authorization: `Bearer ${token}` };
+  }
   let appliedEpoch = 0;
   /** @type {string | null} */
   let appliedDigest = null;
@@ -165,6 +189,7 @@ export function createConfigurationSynchronizer({
 
   return {
     instanceSessionId,
+    getAuthHeaders,
     reconcile,
     handleNotification,
     getState: () => ({
