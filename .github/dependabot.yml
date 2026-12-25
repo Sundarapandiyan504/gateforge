@@ -10,6 +10,14 @@ updates:
     schedule:
       interval: monthly
   - package-ecosystem: docker
+    directory: /apps/gateway
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /apps/control-api
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly

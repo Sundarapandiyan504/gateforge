@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   audit:
@@ -19,9 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Reads pnpm version from package.json "packageManager" to avoid duplicate version error.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -31,8 +29,14 @@ jobs:
 
   codeql:
     name: CodeQL (JavaScript)
+    # Code Scanning requires GitHub Advanced Security on private repositories;
+    # run automatically on public repositories (or enable GHAS to remove this guard).
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
