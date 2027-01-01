@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@gateforge/contracts": "workspace:*",
-    "kysely": "^0.28.8",
+    "kysely": "^0.29.10",
     "pg": "^8.16.3"
   }
 }
