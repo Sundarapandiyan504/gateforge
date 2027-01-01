@@ -51,7 +51,7 @@
     "@gateforge/example-payment-mock-service": "workspace:*",
     "@gateforge/example-user-service": "workspace:*",
     "@testcontainers/postgresql": "^11.12.0",
-    "@testcontainers/redis": "^11.12.0",
+    "@testcontainers/redis": "^12.2.4",
     "@types/node": "^24.10.0",
     "@types/pg": "^8.15.6",
     "@vitest/coverage-v8": "^4.0.15",
