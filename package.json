@@ -52,7 +52,7 @@
     "@gateforge/example-user-service": "workspace:*",
     "@testcontainers/postgresql": "^11.12.0",
     "@testcontainers/redis": "^11.12.0",
-    "@types/node": "^24.10.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.15.6",
     "@vitest/coverage-v8": "^4.0.15",
     "eslint": "^9.39.0",
